@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laravel $fillable vs $guarded — Complete Guide</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f1117;color:#e2e8f0;font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;min-height:100vh}
+.page{max-width:1000px;margin:0 auto;padding:32px 20px}
+
+/* ── NAV TABS ── */
+.nav-bar{display:flex;gap:4px;background:#161b27;border:1px solid #1e2a3a;border-radius:12px;padding:5px;margin-bottom:32px;position:sticky;top:12px;z-index:100}
+.nav-btn{flex:1;padding:9px 14px;border-radius:8px;border:none;background:transparent;color:#64748b;cursor:pointer;font-size:13px;font-weight:600;font-family:'Segoe UI',system-ui,sans-serif;letter-spacing:.03em;transition:all .2s}
+.nav-btn.active{background:#1e2a3a;color:#e2e8f0}
+.nav-btn:hover:not(.active){color:#94a3b8}
+.section-page{display:none}
+.section-page.visible{display:block}
+
+/* ── HERO ── */
+.hero{text-align:center;margin-bottom:40px}
+.hero-badge{display:inline-block;background:#1e3a5f;color:#60a5fa;border:1px solid #2563eb;border-radius:6px;padding:4px 14px;font-size:11px;font-weight:600;letter-spacing:.08em;margin-bottom:14px;text-transform:uppercase}
+.hero h1{font-size:30px;font-weight:700;background:linear-gradient(90deg,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.2;margin-bottom:8px}
+.hero p{font-size:14px;color:#94a3b8;max-width:560px;margin:0 auto}
+
+/* ── SHARED CARDS ── */
+.section-label{font-size:11px;font-weight:600;letter-spacing:.12em;color:#64748b;text-transform:uppercase;margin-bottom:14px}
+.vs-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:28px}
+.card{background:#161b27;border-radius:14px;border:1px solid #1e2a3a;overflow:hidden}
+.card-head{padding:18px 22px 14px;border-bottom:1px solid #1e2a3a}
+.card-head .icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;margin-bottom:9px}
+.card-head h2{font-size:17px;font-weight:600;margin-bottom:4px}
+.card-head p{font-size:12px;color:#64748b;line-height:1.5}
+.card.fillable .card-head{background:linear-gradient(135deg,#0d2137 0%,#161b27 100%)}
+.card.fillable .card-head .icon{background:#0d3258;color:#60a5fa}
+.card.fillable .card-head h2{color:#60a5fa}
+.card.guarded .card-head{background:linear-gradient(135deg,#1a1a0d 0%,#161b27 100%)}
+.card.guarded .card-head .icon{background:#2d2200;color:#fbbf24}
+.card.guarded .card-head h2{color:#fbbf24}
+.card-body{padding:18px 22px}
+.code-block{background:#0d1117;border:1px solid #1e2a3a;border-radius:8px;padding:13px 15px;font-family:'Courier New',monospace;font-size:12px;line-height:1.7;margin-bottom:13px;overflow-x:auto}
+.kw{color:#c792ea}.prop{color:#82aaff}.str{color:#c3e88d}.arr{color:#89ddff}.comment{color:#546e7a;font-style:italic}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.tag-safe{background:#0d3a1e;color:#4ade80;border:1px solid #166534}
+.tag-warn{background:#3a2a00;color:#fbbf24;border:1px solid #78350f}
+.full-card{background:#161b27;border-radius:14px;border:1px solid #1e2a3a;overflow:hidden;margin-bottom:18px}
+.full-card-head{padding:14px 22px;border-bottom:1px solid #1e2a3a;display:flex;align-items:center;gap:8px}
+.fch-dot{width:8px;height:8px;border-radius:50%}
+.full-card-body{padding:18px 22px}
+.use-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.use-item{background:#0d1117;border-radius:10px;border:1px solid #1e2a3a;padding:13px}
+.use-item .use-icon{font-size:20px;margin-bottom:7px}
+.use-item h4{font-size:12px;font-weight:600;color:#e2e8f0;margin-bottom:4px}
+.use-item p{font-size:11px;color:#64748b;line-height:1.5}
+.use-item.good{border-color:#166534}
+.use-item.bad{border-color:#7f1d1d}
+.use-item.neutral{border-color:#4c1d95}
+.flow-row{display:flex;align-items:stretch;gap:0;margin:18px 0}
+.flow-box{flex:1;background:#0d1117;border:1px solid #1e2a3a;border-radius:8px;padding:11px 13px;font-size:12px;color:#94a3b8;line-height:1.5}
+.flow-box strong{display:block;font-size:13px;color:#e2e8f0;margin-bottom:3px}
+.flow-arrow{display:flex;align-items:center;padding:0 7px;color:#334155;font-size:18px;flex-shrink:0}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#1e2a3a;color:#94a3b8;font-weight:600;text-align:left;padding:9px 13px;font-size:11px;letter-spacing:.05em}
+td{padding:9px 13px;border-top:1px solid #1e2a3a;color:#e2e8f0;vertical-align:top}
+tr:hover td{background:#1a2130}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600}
+.pill-green{background:#0d3a1e;color:#4ade80}
+.pill-red{background:#3a1515;color:#f87171}
+.pill-yellow{background:#3a2a00;color:#fbbf24}
+.tip-box{background:#0d1a2d;border:1px solid #1e3a5f;border-radius:10px;padding:14px 18px;display:flex;gap:10px;margin-top:10px}
+.tip-icon{font-size:18px;flex-shrink:0;margin-top:2px}
+.tip-box p{font-size:12px;color:#94a3b8;line-height:1.6}
+.tip-box p strong{color:#60a5fa}
+.warn-box{background:#1a0d00;border:1px solid #78350f;border-radius:10px;padding:14px 18px;display:flex;gap:10px;margin-top:10px}
+.warn-box p{font-size:12px;color:#94a3b8;line-height:1.6}
+.warn-box p strong{color:#fbbf24}
+.section-head{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.section-head .line{flex:1;height:1px;background:#1e2a3a}
+.section-head span{font-size:12px;font-weight:600;color:#475569;white-space:nowrap}
+.corner-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.corner-card{background:#0d1117;border-radius:10px;border-left:3px solid;padding:13px 15px}
+.corner-card.green{border-color:#22c55e}
+.corner-card.red{border-color:#ef4444}
+.corner-card.yellow{border-color:#eab308}
+.corner-card.purple{border-color:#a855f7}
+.corner-card h4{font-size:12px;font-weight:600;margin-bottom:5px;color:#e2e8f0}
+.corner-card p{font-size:11px;color:#64748b;line-height:1.5}
+.corner-card .cc{font-family:'Courier New',monospace;font-size:11px;background:#161b27;padding:5px 9px;border-radius:5px;margin-top:7px;color:#94a3b8;display:block;line-height:1.6}
+.footer-note{text-align:center;margin-top:40px;padding:18px;border-top:1px solid #1e2a3a;color:#334155;font-size:11px}
+
+/* ── SIMULATION STYLES ── */
+.sim-hero{text-align:center;margin-bottom:22px}
+.sim-badge{display:inline-block;background:#1e2a3a;border-radius:6px;padding:3px 12px;font-size:10px;color:#475569;letter-spacing:.1em;font-weight:700;margin-bottom:8px;text-transform:uppercase}
+.mode-tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab-btn{padding:8px 18px;border-radius:8px;border:1px solid #2a3a4a;background:#161b27;color:#64748b;cursor:pointer;font-family:'Courier New',monospace;font-size:12px;font-weight:600;letter-spacing:.05em;transition:all .2s}
+.tab-btn.active.fillable{background:#0d2a3a;color:#38bdf8;border-color:#0ea5e9}
+.tab-btn.active.guarded{background:#2a1f00;color:#fbbf24;border-color:#d97706}
+.tab-btn:hover:not(.active){color:#94a3b8}
+.sim-area{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{background:#161b27;border-radius:12px;border:1px solid #1e2a3a;overflow:hidden}
+.panel-head{padding:11px 15px;border-bottom:1px solid #1e2a3a;display:flex;align-items:center;gap:7px}
+.panel-head .dot{width:7px;height:7px;border-radius:50%}
+.panel-title{font-size:11px;font-weight:700;letter-spacing:.06em;color:#475569;font-family:'Courier New',monospace}
+.panel-body{padding:14px}
+.field-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.field-label{font-size:11px;color:#94a3b8;width:80px;flex-shrink:0;font-family:'Courier New',monospace}
+.field-input{flex:1;background:#0d1117;border:1px solid #2a3a4a;border-radius:6px;padding:5px 9px;color:#e2e8f0;font-family:'Courier New',monospace;font-size:12px;outline:none;transition:border-color .2s}
+.field-input:focus{border-color:#378add}
+.field-input.danger{border-color:#ef4444;background:#1a0808}
+.field-note{font-size:10px;color:#475569;width:56px;text-align:right}
+.send-btn{width:100%;margin-top:11px;padding:9px;border-radius:8px;border:none;font-family:'Courier New',monospace;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:.08em;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px}
+.send-btn.fillable{background:#0d2a3a;color:#38bdf8;border:1px solid #0ea5e9}
+.send-btn.guarded{background:#2a1f00;color:#fbbf24;border:1px solid #d97706}
+.send-btn:hover{opacity:.85;transform:translateY(-1px)}
+.send-btn:active{transform:scale(.98)}
+.step{background:#0d1117;border-radius:8px;border:1px solid #1e2a3a;padding:9px 11px;margin-bottom:5px;transition:all .3s;opacity:.35}
+.step.active{opacity:1;border-color:#378add}
+.step.done-ok{opacity:1;border-color:#22c55e;background:#061a0e}
+.step.done-block{opacity:1;border-color:#ef4444;background:#1a0606}
+.step-head{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.step-num{width:19px;height:19px;border-radius:50%;background:#1e2a3a;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#64748b;flex-shrink:0}
+.step.active .step-num,.step.done-ok .step-num{background:#0369a1;color:#fff}
+.step.done-block .step-num{background:#7f1d1d;color:#fff}
+.step-title{font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:.05em;font-family:'Courier New',monospace}
+.step.active .step-title{color:#38bdf8}
+.step.done-ok .step-title{color:#4ade80}
+.step.done-block .step-title{color:#f87171}
+.step-detail{font-size:10px;color:#475569;line-height:1.5;padding-left:26px;display:none}
+.step.active .step-detail,.step.done-ok .step-detail,.step.done-block .step-detail{display:block}
+.tag-allow{display:inline-block;background:#061a0e;color:#4ade80;border:1px solid #166534;border-radius:3px;padding:1px 5px;font-size:10px;font-weight:700;margin:1px}
+.tag-block{display:inline-block;background:#1a0606;color:#f87171;border:1px solid #7f1d1d;border-radius:3px;padding:1px 5px;font-size:10px;font-weight:700;margin:1px}
+.tag-info{display:inline-block;background:#0d1e3a;color:#60a5fa;border:1px solid #1e3a5f;border-radius:3px;padding:1px 5px;font-size:10px;margin:1px}
+.db-result{background:#0d1117;border-radius:8px;border:1px solid #1e2a3a;padding:10px;margin-top:8px;display:none}
+.db-result.visible{display:block}
+.db-row{display:flex;gap:7px;align-items:center;margin-bottom:3px;font-size:10px;font-family:'Courier New',monospace}
+.db-col{color:#64748b;width:80px;flex-shrink:0}
+.db-val{color:#e2e8f0}
+.db-val.danger{color:#f87171;text-decoration:line-through;opacity:.6}
+.db-val.safe{color:#4ade80}
+.result-banner{border-radius:8px;padding:9px 13px;margin-top:9px;font-size:11px;font-weight:600;display:none;align-items:center;gap:7px;font-family:'Courier New',monospace}
+.result-banner.visible{display:flex}
+.result-banner.success{background:#061a0e;border:1px solid #166534;color:#4ade80}
+.result-banner.danger-banner{background:#1a0606;border:1px solid #7f1d1d;color:#f87171}
+.model-config{background:#0d1117;border-radius:8px;border:1px solid #1e2a3a;padding:9px 11px;margin-bottom:10px}
+.model-config-title{font-size:10px;color:#475569;font-weight:700;letter-spacing:.08em;margin-bottom:6px;font-family:'Courier New',monospace}
+.code-line{font-size:11px;color:#94a3b8;line-height:1.7;font-family:'Courier New',monospace}
+.attack-toggle{display:flex;align-items:center;gap:9px;margin-bottom:10px;padding:9px 11px;background:#1a0a0a;border-radius:8px;border:1px solid #3a1515;cursor:pointer}
+.attack-toggle input{cursor:pointer;accent-color:#ef4444}
+.attack-label{font-size:11px;color:#f87171;font-weight:700;font-family:'Courier New',monospace}
+.attack-note{font-size:10px;color:#64748b;margin-left:auto}
+.section-divider{text-align:center;font-size:10px;color:#334155;letter-spacing:.1em;font-weight:700;margin:16px 0 12px;text-transform:uppercase;font-family:'Courier New',monospace}
+.info-strip{background:#0d1a2d;border:1px solid #1e3a5f;border-radius:8px;padding:9px 13px;font-size:11px;color:#64748b;line-height:1.6;margin-bottom:12px;font-family:'Courier New',monospace}
+.info-strip .hl-blue{color:#60a5fa;font-weight:600}
+.info-strip .hl-yellow{color:#fbbf24;font-weight:600}
+.info-strip .hl-red{color:#f87171;font-weight:600}
+.reset-btn{padding:6px 13px;border-radius:6px;border:1px solid #2a3a4a;background:transparent;color:#64748b;cursor:pointer;font-size:11px;font-family:'Courier New',monospace;margin-left:auto}
+.reset-btn:hover{color:#94a3b8;border-color:#3a4a5a}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.pulsing{animation:pulse .8s ease-in-out infinite}
+
+/* ── DECISION PAGE ── */
+.decision-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.dec-card{border-radius:12px;padding:18px}
+.dec-card.green-card{background:#0d1a0d;border:1px solid #166534}
+.dec-card.yellow-card{background:#1a1400;border:1px solid #78350f}
+.dec-card h3{font-size:14px;font-weight:600;margin-bottom:10px}
+.dec-card.green-card h3{color:#4ade80}
+.dec-card.yellow-card h3{color:#fbbf24}
+.dec-card ul{list-style:none;font-size:12px;color:#94a3b8;line-height:2}
+.dec-card ul li::before{content:"→ ";color:#475569}
+
+@media(max-width:660px){
+  .vs-grid,.sim-area,.use-grid,.corner-grid,.decision-grid{grid-template-columns:1fr}
+  .flow-row{flex-direction:column}
+  .flow-arrow{transform:rotate(90deg);padding:5px 0;align-self:center}
+  .nav-btn{font-size:11px;padding:7px 8px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- TOP NAV -->
+<nav class="nav-bar">
+  <button class="nav-btn active" onclick="showPage('guide')">📖 সম্পূর্ণ গাইড</button>
+  <button class="nav-btn" onclick="showPage('sim')">⚡ Live Simulation</button>
+  <button class="nav-btn" onclick="showPage('decide')">🎯 Decision Guide</button>
+</nav>
+
+<!-- ════════════════════════════════════
+     PAGE 1 — FULL GUIDE
+     ════════════════════════════════════ -->
+<div id="page-guide" class="section-page visible">
+
+  <div class="hero">
+    <div class="hero-badge">Laravel Mass Assignment Protection</div>
+    <h1>$fillable vs $guarded</h1>
+    <p>Laravel Model-এ Mass Assignment থেকে সুরক্ষার দুটি পদ্ধতি — সম্পূর্ণ গাইড বাংলায়</p>
+  </div>
+
+  <!-- Mass Assignment কী? -->
+  <div class="full-card">
+    <div class="full-card-head">
+      <div class="fch-dot" style="background:#f87171"></div>
+      <div class="fch-dot" style="background:#fbbf24"></div>
+      <div class="fch-dot" style="background:#4ade80"></div>
+      <span style="margin-left:8px;font-size:12px;color:#64748b;font-weight:600">Mass Assignment কী?</span>
+    </div>
+    <div class="full-card-body">
+      <div class="flow-row">
+        <div class="flow-box"><strong>👤 User Input</strong>POST /users<br>name, email, password<br><span style="color:#f87171">+ is_admin: true</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>⚡ Mass Assignment</strong>Model::create($request→all())<br>সব field একসাথে insert</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>💾 Database</strong>name ✓<br>email ✓<br><span style="color:#f87171">is_admin = true ✗ (বিপদ!)</span></div>
+      </div>
+      <div class="warn-box">
+        <div class="tip-icon">⚠️</div>
+        <p><strong>সমস্যা:</strong> User যদি request-এ extra field পাঠায় (যেমন <code style="color:#fbbf24">is_admin=true</code>), আর আমরা <code style="color:#fbbf24">create($request→all())</code> করি — তাহলে সেই field-ও database-এ চলে যাবে। এটাকেই <strong>Mass Assignment Vulnerability</strong> বলে।</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- VS Cards -->
+  <div class="section-label">দুটি সমাধান পাশাপাশি</div>
+  <div class="vs-grid">
+    <div class="card fillable">
+      <div class="card-head">
+        <div class="icon">✅</div>
+        <h2>$fillable <span class="tag tag-safe">Whitelist</span></h2>
+        <p>শুধু যেগুলো দেব, সেগুলোই allow — বাকি সব block</p>
+      </div>
+      <div class="card-body">
+        <div class="code-block"><span class="kw">protected</span> <span class="prop">$fillable</span> = [<br>&nbsp;&nbsp;<span class="str">'name'</span>,<br>&nbsp;&nbsp;<span class="str">'email'</span>,<br>&nbsp;&nbsp;<span class="str">'password'</span>,<br>];<br><br><span class="comment">// is_admin → automatically blocked</span></div>
+        <div style="font-size:12px;color:#94a3b8;line-height:1.8">
+          <div style="margin-bottom:6px;display:flex;gap:7px"><span style="color:#4ade80;flex-shrink:0">→</span><span>Array-এ listed fields শুধু mass assignment-এ যাবে</span></div>
+          <div style="margin-bottom:6px;display:flex;gap:7px"><span style="color:#4ade80;flex-shrink:0">→</span><span>যেগুলো list-এ নেই, automatically protected</span></div>
+          <div style="display:flex;gap:7px"><span style="color:#4ade80;flex-shrink:0">→</span><span>Explicit permission model — <strong style="color:#e2e8f0">Safe by default</strong></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card guarded">
+      <div class="card-head">
+        <div class="icon">🛡️</div>
+        <h2>$guarded <span class="tag tag-warn">Blacklist</span></h2>
+        <p>যেগুলো দেব না, শুধু সেগুলো block — বাকি সব allow</p>
+      </div>
+      <div class="card-body">
+        <div class="code-block"><span class="kw">protected</span> <span class="prop">$guarded</span> = [<br>&nbsp;&nbsp;<span class="str">'id'</span>,<br>&nbsp;&nbsp;<span class="str">'is_admin'</span>,<br>];<br><br><span class="comment">// name, email → automatically allowed</span></div>
+        <div style="font-size:12px;color:#94a3b8;line-height:1.8">
+          <div style="margin-bottom:6px;display:flex;gap:7px"><span style="color:#fbbf24;flex-shrink:0">→</span><span>Array-এ listed fields শুধু block হবে</span></div>
+          <div style="margin-bottom:6px;display:flex;gap:7px"><span style="color:#fbbf24;flex-shrink:0">→</span><span>বাকি সব field allow থাকে</span></div>
+          <div style="display:flex;gap:7px"><span style="color:#fbbf24;flex-shrink:0">→</span><span>নতুন column যোগ হলে <strong style="color:#f87171">risk বাড়ে</strong></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comparison Table -->
+  <div class="full-card">
+    <div class="full-card-head">
+      <div class="fch-dot" style="background:#f87171"></div>
+      <div class="fch-dot" style="background:#fbbf24"></div>
+      <div class="fch-dot" style="background:#4ade80"></div>
+      <span style="margin-left:8px;font-size:12px;color:#64748b;font-weight:600">তুলনামূলক বিশ্লেষণ</span>
+    </div>
+    <div class="full-card-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>বিষয়</th><th>$fillable ✅</th><th>$guarded 🛡️</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>কাজের ধরন</td><td><span class="pill pill-green">Whitelist</span> — অনুমতি দাও</td><td><span class="pill pill-yellow">Blacklist</span> — বাধা দাও</td></tr>
+            <tr><td>নিরাপত্তা স্তর</td><td><span class="pill pill-green">বেশি নিরাপদ</span></td><td><span class="pill pill-yellow">কম নিরাপদ</span></td></tr>
+            <tr><td>নতুন Column যোগে</td><td>Manually add → <span style="color:#4ade80">controlled</span></td><td>Auto allow → <span style="color:#f87171">risky</span></td></tr>
+            <tr><td>Code পরিমাণ</td><td>বেশি field = বেশি লিখতে হয়</td><td>কম field block = কম লেখা</td></tr>
+            <tr><td>Laravel best practice</td><td><span class="pill pill-green">✅ Recommended</span></td><td><span class="pill pill-yellow">⚠️ সতর্কতার সাথে</span></td></tr>
+            <tr><td>একসাথে ব্যবহার</td><td colspan="2" style="text-align:center;color:#f87171">❌ একসাথে ব্যবহার করবেন না — conflict হয়</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Use Cases -->
+  <div class="section-head"><span>কখন কোনটা ব্যবহার করব?</span><div class="line"></div></div>
+  <div class="use-grid" style="margin-bottom:18px">
+    <div class="use-item good"><div class="use-icon">🔐</div><h4>$fillable — User-facing Model</h4><p>User, Post, Comment — যেখানে public input আসে এবং specific field control দরকার</p></div>
+    <div class="use-item good"><div class="use-icon">🏗️</div><h4>$fillable — Sensitive Data</h4><p>Payment, Role, Permission model — যেখানে একটি extra field বিপদজনক হতে পারে</p></div>
+    <div class="use-item neutral"><div class="use-icon">⚙️</div><h4>$guarded — Internal/Admin Tool</h4><p>Admin panel বা internal seeder যেখানে controlled trusted input আসে</p></div>
+    <div class="use-item neutral"><div class="use-icon">🌱</div><h4>$guarded = [] — Database Seeder</h4><p>Seeder বা migration-এ সব field fill করার দরকার হলে, কিন্তু production-এ নয়</p></div>
+    <div class="use-item bad"><div class="use-icon">🚫</div><h4>$guarded = [] — Production এ নয়</h4><p>Production app-এ guard পুরো খালি রাখা বিপজ্জনক — সব field exposed থাকে</p></div>
+    <div class="use-item bad"><div class="use-icon">❌</div><h4>দুটো একসাথে নয়</h4><p>একই model-এ fillable ও guarded একসাথে দেবেন না — Laravel conflict handle করে কিন্তু confusing</p></div>
+  </div>
+
+  <!-- Corner Cases -->
+  <div class="section-head"><span>Corner Cases — বিশেষ পরিস্থিতি</span><div class="line"></div></div>
+  <div class="corner-grid" style="margin-bottom:18px">
+    <div class="corner-card green">
+      <h4>✅ Timestamps স্বয়ংক্রিয়</h4>
+      <p>created_at ও updated_at fillable-এ না রাখলেও চলবে — Laravel নিজেই manage করে।</p>
+      <code class="cc">// fillable-এ দরকার নেই<br>'created_at', 'updated_at'</code>
+    </div>
+    <div class="corner-card red">
+      <h4>❌ $guarded = [] মানে শূন্য protection</h4>
+      <p>Empty array মানে কোনো field block হবে না — সব field mass-assignable।</p>
+      <code class="cc">protected $guarded = [];<br>// ⚠️ সব field exposed!</code>
+    </div>
+    <div class="corner-card yellow">
+      <h4>⚠️ fill() vs forceFill()</h4>
+      <p>forceFill() fillable/guarded দুটোই bypass করে। Trusted internal code-এ ব্যবহার করুন।</p>
+      <code class="cc">$user->forceFill([<br>  'is_admin' => true<br>])->save();</code>
+    </div>
+    <div class="corner-card purple">
+      <h4>🔮 unguard() — temporary bypass</h4>
+      <p>Model::unguard() দিয়ে সাময়িক protection বন্ধ করা যায়। Seeder-এ উপকারী।</p>
+      <code class="cc">Model::unguard();<br>// ... seeding ...<br>Model::reguard();</code>
+    </div>
+    <div class="corner-card green">
+      <h4>✅ Validation + fillable = Perfect</h4>
+      <p>FormRequest দিয়ে validate করার পর validated() দিয়ে create করলে double protection।</p>
+      <code class="cc">User::create(<br>  $request->validated()<br>);</code>
+    </div>
+    <div class="corner-card red">
+      <h4>❌ create($request→all()) — বিপজ্জনক</h4>
+      <p>all() দিলে user-এর পাঠানো সব field যায় — extra data আসে।</p>
+      <code class="cc">// ⚠️ বিপজ্জনক<br>User::create($request->all());<br>// ✅ নিরাপদ<br>User::create($request->validated());</code>
+    </div>
+  </div>
+
+  <!-- Real World -->
+  <div class="full-card">
+    <div class="full-card-head">
+      <div class="fch-dot" style="background:#f87171"></div>
+      <div class="fch-dot" style="background:#fbbf24"></div>
+      <div class="fch-dot" style="background:#4ade80"></div>
+      <span style="margin-left:8px;font-size:12px;color:#64748b;font-weight:600">Real World Example — User Model</span>
+    </div>
+    <div class="full-card-body">
+      <div class="code-block"><span class="kw">class</span> <span class="arr">User</span> <span class="kw">extends</span> Model {<br><br>&nbsp;&nbsp;<span class="comment">// ✅ Recommended approach</span><br>&nbsp;&nbsp;<span class="kw">protected</span> <span class="prop">$fillable</span> = [<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">'name'</span>,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// ✅ user দিতে পারবে</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">'email'</span>,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// ✅ user দিতে পারবে</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">'password'</span>,&nbsp;&nbsp;<span class="comment">// ✅ user দিতে পারবে</span><br>&nbsp;&nbsp;];<br><br>&nbsp;&nbsp;<span class="comment">// ❌ এগুলো fillable-এ নেই = protected</span><br>&nbsp;&nbsp;<span class="comment">// 'is_admin', 'role', 'email_verified_at'</span><br><br>&nbsp;&nbsp;<span class="kw">protected</span> <span class="prop">$hidden</span> = [<span class="str">'password'</span>, <span class="str">'remember_token'</span>];<br>}<br><br><span class="comment">// Controller-এ সঠিক ব্যবহার</span><br>User::<span class="arr">create</span>(<span class="prop">$request</span>-&gt;<span class="arr">validated</span>()); <span class="comment">// ✅</span></div>
+      <div class="tip-box">
+        <div class="tip-icon">💡</div>
+        <p><strong>Best Practice:</strong> সবসময় <strong>$fillable + $request→validated()</strong> একসাথে ব্যবহার করুন। FormRequest validation নিশ্চিত করে শুধু valid data আসছে, আর fillable নিশ্চিত করে শুধু allowed field database-এ যাচ্ছে। দুটো মিলে double protection।</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">Laravel Mass Assignment Protection · <span style="color:#4ade80">$fillable</span> = Whitelist · <span style="color:#fbbf24">$guarded</span> = Blacklist · সবসময় validated() দিয়ে create করুন</div>
+</div>
+
+
+<!-- ════════════════════════════════════
+     PAGE 2 — SIMULATION
+     ════════════════════════════════════ -->
+<div id="page-sim" class="section-page">
+
+  <div class="sim-hero">
+    <div class="sim-badge">Interactive Simulation</div>
+    <div style="font-size:20px;font-weight:700;color:#e2e8f0;margin-bottom:5px;font-family:'Courier New',monospace">$fillable vs $guarded — Live Demo</div>
+    <div style="font-size:12px;color:#475569;font-family:'Courier New',monospace">Form submit করুন এবং দেখুন Laravel কীভাবে প্রতিটি field প্রসেস করে</div>
+  </div>
+
+  <div class="mode-tabs">
+    <button class="tab-btn fillable active" onclick="setMode('fillable')">$fillable Mode</button>
+    <button class="tab-btn guarded" onclick="setMode('guarded')">$guarded Mode</button>
+    <button class="reset-btn" onclick="resetAll()">↺ Reset</button>
+  </div>
+
+  <div class="info-strip" id="mode-info">
+    <span class="hl-blue">$fillable</span> mode চালু — শুধু <span class="hl-blue">name, email, password</span> allow। বাকি সব auto-blocked।
+  </div>
+
+  <div class="sim-area">
+    <!-- LEFT: FORM -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="dot" style="background:#f87171"></div>
+        <div class="dot" style="background:#fbbf24"></div>
+        <div class="dot" style="background:#4ade80"></div>
+        <span class="panel-title">HTTP REQUEST (Browser Form)</span>
+      </div>
+      <div class="panel-body">
+        <label class="attack-toggle">
+          <input type="checkbox" id="attack-mode" onchange="toggleAttack()">
+          <span class="attack-label">⚠ Hacker Mode চালু করুন</span>
+          <span class="attack-note">extra fields inject করবে</span>
+        </label>
+        <div class="model-config">
+          <div class="model-config-title">USER MODEL CONFIG</div>
+          <div class="code-line" id="model-code-display">
+            <span class="kw">protected</span> <span class="prop">$fillable</span> = [<br>
+            &nbsp;&nbsp;<span class="str">'name'</span>, <span class="str">'email'</span>, <span class="str">'password'</span><br>
+            ];
+          </div>
+        </div>
+        <div id="form-fields">
+          <div class="field-row">
+            <span class="field-label">name</span>
+            <input class="field-input" id="f-name" value="Rahim Uddin">
+            <span class="field-note tag-allow">allow</span>
+          </div>
+          <div class="field-row">
+            <span class="field-label">email</span>
+            <input class="field-input" id="f-email" value="rahim@test.com">
+            <span class="field-note tag-allow">allow</span>
+          </div>
+          <div class="field-row">
+            <span class="field-label">password</span>
+            <input class="field-input" id="f-pass" value="secret123">
+            <span class="field-note tag-allow">allow</span>
+          </div>
+          <div id="attack-fields" style="display:none">
+            <div class="field-row">
+              <span class="field-label" style="color:#f87171">is_admin</span>
+              <input class="field-input danger" value="true" readonly>
+              <span class="field-note tag-block">injected</span>
+            </div>
+            <div class="field-row">
+              <span class="field-label" style="color:#f87171">role</span>
+              <input class="field-input danger" value="superadmin" readonly>
+              <span class="field-note tag-block">injected</span>
+            </div>
+          </div>
+        </div>
+        <button class="send-btn fillable" id="send-btn" onclick="runSimulation()">
+          &#9658; POST /users &nbsp;→&nbsp; submit
+        </button>
+      </div>
+    </div>
+
+    <!-- RIGHT: PIPELINE -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="dot" style="background:#f87171"></div>
+        <div class="dot" style="background:#fbbf24"></div>
+        <div class="dot" style="background:#4ade80"></div>
+        <span class="panel-title">LARAVEL PROCESSING PIPELINE</span>
+      </div>
+      <div class="panel-body">
+        <div id="pipeline">
+          <div class="step" id="step1">
+            <div class="step-head"><div class="step-num">1</div><div class="step-title">REQUEST RECEIVED</div></div>
+            <div class="step-detail" id="s1d">Controller-এ $request পৌঁছেছে...</div>
+          </div>
+          <div class="step" id="step2">
+            <div class="step-head"><div class="step-num">2</div><div class="step-title">MODEL FILTER CHECK</div></div>
+            <div class="step-detail" id="s2d">Model config চেক করছে...</div>
+          </div>
+          <div class="step" id="step3">
+            <div class="step-head"><div class="step-num">3</div><div class="step-title">FIELD FILTERING</div></div>
+            <div class="step-detail" id="s3d">Fields ফিল্টার হচ্ছে...</div>
+          </div>
+          <div class="step" id="step4">
+            <div class="step-head"><div class="step-num">4</div><div class="step-title">DATABASE INSERT</div></div>
+            <div class="step-detail" id="s4d">Database-এ write হচ্ছে...</div>
+          </div>
+        </div>
+        <div class="db-result" id="db-result">
+          <div style="font-size:10px;font-weight:700;color:#475569;letter-spacing:.08em;margin-bottom:7px;font-family:'Courier New',monospace">DATABASE ROW (users table)</div>
+          <div id="db-rows"></div>
+        </div>
+        <div class="result-banner" id="result-banner"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-divider">↓ SQL QUERY LOG ↓</div>
+  <div class="panel">
+    <div class="panel-head">
+      <div class="dot" style="background:#f87171"></div>
+      <div class="dot" style="background:#fbbf24"></div>
+      <div class="dot" style="background:#4ade80"></div>
+      <span class="panel-title">GENERATED SQL</span>
+    </div>
+    <div class="panel-body">
+      <div id="sql-output" style="font-size:12px;color:#475569;line-height:1.9;min-height:36px;font-family:'Courier New',monospace">
+        <span style="color:#334155">-- submit করুন, SQL দেখা যাবে এখানে</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════
+     PAGE 3 — DECISION GUIDE
+     ════════════════════════════════════ -->
+<div id="page-decide" class="section-page">
+
+  <div class="hero">
+    <div class="hero-badge">Quick Decision Guide</div>
+    <h1>কোনটা ব্যবহার করব?</h1>
+    <p>পরিস্থিতি বুঝে সঠিক পদ্ধতি বেছে নিন</p>
+  </div>
+
+  <div class="decision-grid">
+    <div class="dec-card green-card">
+      <h3>✅ $fillable ব্যবহার করুন যদি...</h3>
+      <ul>
+        <li>Public-facing form থেকে data আসছে</li>
+        <li>Security critical model (User, Payment)</li>
+        <li>Team-এ junior developer আছে</li>
+        <li>Production application</li>
+        <li>Audit trail দরকার কোন field allowed</li>
+        <li>নতুন column ভবিষ্যতে যোগ হবে</li>
+      </ul>
+    </div>
+    <div class="dec-card yellow-card">
+      <h3>⚠️ $guarded ব্যবহার করুন যদি...</h3>
+      <ul>
+        <li>Internal admin tool বা script</li>
+        <li>Database seeder / migration</li>
+        <li>Trusted source থেকে data আসছে</li>
+        <li>Prototype বা rapid development</li>
+        <li>অনেক বেশি field আছে model-এ</li>
+        <li>সব field allowed, শুধু কয়টা block</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Quick Scenarios -->
+  <div class="section-head"><span>Scenario অনুযায়ী সিদ্ধান্ত</span><div class="line"></div></div>
+  <div class="full-card" style="margin-bottom:18px">
+    <div class="full-card-body" style="padding:0">
+      <table>
+        <thead>
+          <tr><th>Scenario</th><th>পরামর্শ</th><th>কারণ</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>User registration form</td><td><span class="pill pill-green">$fillable</span></td><td>Public input — attacker field inject করতে পারে</td></tr>
+          <tr><td>Admin থেকে user update</td><td><span class="pill pill-yellow">$guarded</span></td><td>Trusted admin panel, controlled input</td></tr>
+          <tr><td>Database seeder</td><td><span class="pill pill-yellow">$guarded = []</span></td><td>একবারের কাজ, trusted data</td></tr>
+          <tr><td>Payment model</td><td><span class="pill pill-green">$fillable</span></td><td>Extra field = বড় বিপদ</td></tr>
+          <tr><td>Blog post create</td><td><span class="pill pill-green">$fillable</span></td><td>Public form থেকে আসছে</td></tr>
+          <tr><td>Internal API (trusted service)</td><td><span class="pill pill-yellow">$guarded</span></td><td>Source verified, attack risk কম</td></tr>
+          <tr><td>Permission/Role model</td><td><span class="pill pill-green">$fillable</span></td><td>Extra field = privilege escalation risk</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- forceFill & unguard -->
+  <div class="section-head"><span>Advanced — forceFill ও unguard</span><div class="line"></div></div>
+  <div class="corner-grid" style="margin-bottom:18px">
+    <div class="corner-card yellow">
+      <h4>forceFill() — সব protection bypass</h4>
+      <p>fillable/guarded দুটোই উপেক্ষা করে। শুধু trusted internal code-এ ব্যবহার করুন।</p>
+      <code class="cc">$user->forceFill(['is_admin' => true])->save();<br>// fillable-এ না থাকলেও কাজ করবে</code>
+    </div>
+    <div class="corner-card purple">
+      <h4>unguard() / reguard() — সাময়িক bypass</h4>
+      <p>পুরো Model-এর protection সাময়িক বন্ধ করা যায়। Seeder-এ কাজে লাগে।</p>
+      <code class="cc">Model::unguard(); // protection off<br>// bulk seeding এখানে<br>Model::reguard(); // protection back on</code>
+    </div>
+    <div class="corner-card green">
+      <h4>isFillable() / isGuarded() — check করুন</h4>
+      <p>কোনো field allowed কিনা programmatically check করতে পারেন।</p>
+      <code class="cc">$user->isFillable('name'); // true<br>$user->isFillable('is_admin'); // false<br>$user->isGuarded('id'); // true</code>
+    </div>
+    <div class="corner-card green">
+      <h4>Double Protection Pattern</h4>
+      <p>সবচেয়ে নিরাপদ — validation + fillable একসাথে।</p>
+      <code class="cc">// FormRequest-এ validate করুন<br>// তারপর validated() দিয়ে create<br>User::create($request->validated());<br>// fillable = 2nd safety net</code>
+    </div>
+  </div>
+
+  <div class="tip-box" style="margin-bottom:40px">
+    <div class="tip-icon">🏆</div>
+    <p><strong>চূড়ান্ত পরামর্শ:</strong> নতুন Laravel project-এ সবসময় <strong>$fillable</strong> দিয়ে শুরু করুন। এটা আপনাকে explicit হতে বাধ্য করে — কোন field allow তা clearly দেখা যায়। ভবিষ্যতে নতুন column যোগ হলেও automatically exposed হয় না। <strong>$guarded</strong> শুধু সেখানে ব্যবহার করুন যেখানে আপনি data source-কে ১০০% trust করেন।</p>
+  </div>
+
+  <div class="footer-note">Laravel Mass Assignment Protection · <span style="color:#4ade80">$fillable</span> = Whitelist · <span style="color:#fbbf24">$guarded</span> = Blacklist · সবসময় validated() দিয়ে create করুন</div>
+</div>
+
+</div><!-- end .page -->
+
+<script>
+function showPage(id) {
+  document.querySelectorAll('.section-page').forEach(p => p.classList.remove('visible'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('visible');
+  const btns = document.querySelectorAll('.nav-btn');
+  const map = {guide:0, sim:1, decide:2};
+  btns[map[id]].classList.add('active');
+}
+
+let mode = 'fillable', attackOn = false, isRunning = false;
+const FILLABLE = ['name','email','password'];
+const GUARDED  = ['id','is_admin'];
+
+function setMode(m) {
+  mode = m;
+  resetAll();
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.tab-btn.' + m).classList.add('active');
+  document.getElementById('send-btn').className = 'send-btn ' + m;
+  const cd = document.getElementById('model-code-display');
+  const mi = document.getElementById('mode-info');
+  if(m === 'fillable') {
+    cd.innerHTML = `<span class="kw">protected</span> <span class="prop">$fillable</span> = [<br>&nbsp;&nbsp;<span class="str">'name'</span>, <span class="str">'email'</span>, <span class="str">'password'</span><br>];`;
+    mi.innerHTML = `<span class="hl-blue">$fillable</span> mode চালু — শুধু <span class="hl-blue">name, email, password</span> allow। বাকি সব auto-blocked।`;
+  } else {
+    cd.innerHTML = `<span class="kw">protected</span> <span class="prop">$guarded</span> = [<br>&nbsp;&nbsp;<span class="str">'id'</span>, <span class="str">'is_admin'</span><br>];<br><span style="color:#546e7a;font-style:italic">// বাকি সব allowed — role-ও!</span>`;
+    mi.innerHTML = `<span class="hl-yellow">$guarded</span> mode চালু — শুধু <span class="hl-red">id, is_admin</span> blocked। বাকি সব allow — <span class="hl-red">role-ও pass হবে!</span>`;
+  }
+}
+
+function toggleAttack() {
+  attackOn = document.getElementById('attack-mode').checked;
+  document.getElementById('attack-fields').style.display = attackOn ? 'block' : 'none';
+  resetPipeline();
+}
+
+function resetPipeline() {
+  ['step1','step2','step3','step4'].forEach(id => document.getElementById(id).className = 'step');
+  document.getElementById('s1d').textContent = 'Controller-এ $request পৌঁছেছে...';
+  document.getElementById('s2d').textContent = 'Model config চেক করছে...';
+  document.getElementById('s3d').textContent = 'Fields ফিল্টার হচ্ছে...';
+  document.getElementById('s4d').textContent = 'Database-এ write হচ্ছে...';
+  document.getElementById('db-result').className = 'db-result';
+  document.getElementById('db-rows').innerHTML = '';
+  document.getElementById('result-banner').className = 'result-banner';
+  document.getElementById('result-banner').innerHTML = '';
+  document.getElementById('sql-output').innerHTML = '<span style="color:#334155">-- submit করুন, SQL দেখা যাবে এখানে</span>';
+}
+
+function resetAll() {
+  isRunning = false;
+  resetPipeline();
+  document.getElementById('attack-mode').checked = false;
+  attackOn = false;
+  document.getElementById('attack-fields').style.display = 'none';
+}
+
+const delay = ms => new Promise(r => setTimeout(r, ms));
+
+async function runSimulation() {
+  if(isRunning) return;
+  isRunning = true;
+  resetPipeline();
+
+  const name  = document.getElementById('f-name').value  || 'Rahim Uddin';
+  const email = document.getElementById('f-email').value || 'rahim@test.com';
+  const pass  = document.getElementById('f-pass').value  || 'secret123';
+
+  const incoming = {name, email, password: pass};
+  if(attackOn) { incoming['is_admin'] = 'true'; incoming['role'] = 'superadmin'; }
+
+  const s1 = document.getElementById('step1');
+  const s2 = document.getElementById('step2');
+  const s3 = document.getElementById('step3');
+  const s4 = document.getElementById('step4');
+
+  s1.className = 'step active';
+  document.getElementById('s1d').innerHTML = 'POST /users → $request->all(): ' + Object.keys(incoming).map(k=>`<span class="tag-info">${k}</span>`).join(' ');
+  await delay(800);
+  s1.className = 'step done-ok';
+
+  s2.className = 'step active pulsing';
+  document.getElementById('s2d').innerHTML = mode === 'fillable'
+    ? `$fillable → <span class="tag-allow">whitelist</span>: name, email, password`
+    : `$guarded → <span class="tag-block">blacklist</span>: id, is_admin`;
+  await delay(900);
+  s2.classList.remove('pulsing');
+  s2.className = 'step done-ok';
+
+  s3.className = 'step active pulsing';
+  let allowed = {}, blocked = {};
+  Object.keys(incoming).forEach(k => {
+    if(mode === 'fillable') {
+      (FILLABLE.includes(k) ? allowed : blocked)[k] = incoming[k];
+    } else {
+      (GUARDED.includes(k) ? blocked : allowed)[k] = incoming[k];
+    }
+  });
+
+  const aHtml = Object.keys(allowed).map(k=>`<span class="tag-allow">${k}</span>`).join(' ');
+  const bHtml = Object.keys(blocked).map(k=>`<span class="tag-block">${k} ✕</span>`).join(' ');
+  document.getElementById('s3d').innerHTML = `পাস: ${aHtml}` + (bHtml ? `<br>ব্লক: ${bHtml}` : '');
+  await delay(1000);
+  s3.classList.remove('pulsing');
+
+  const attackSlipped = attackOn && mode === 'guarded' && 'role' in allowed;
+  s3.className = 'step ' + (attackSlipped ? 'done-block' : 'done-ok');
+
+  s4.className = 'step active pulsing';
+  await delay(800);
+  s4.classList.remove('pulsing');
+
+  let dbHtml = `<div class="db-row"><span class="db-col">id</span><span class="db-val" style="color:#64748b">42 (auto)</span></div>`;
+  Object.entries(allowed).forEach(([k,v]) => {
+    const injected = attackOn && (k === 'is_admin' || k === 'role') && mode === 'guarded';
+    dbHtml += injected
+      ? `<div class="db-row"><span class="db-col" style="color:#f87171">${k}</span><span class="db-val danger">${v}</span><span class="tag-block" style="margin-left:6px">INJECTED!</span></div>`
+      : `<div class="db-row"><span class="db-col">${k}</span><span class="db-val safe">${v}</span></div>`;
+  });
+  if(mode === 'fillable' && attackOn)
+    dbHtml += `<div style="margin-top:5px;font-size:10px;color:#4ade80">is_admin, role → fillable-এ নেই → silently dropped ✓</div>`;
+
+  document.getElementById('db-rows').innerHTML = dbHtml;
+  document.getElementById('db-result').className = 'db-result visible';
+
+  const sqlCols = Object.keys(allowed).join('`, `');
+  const sqlVals = Object.values(allowed).map(v=>`'${v}'`).join(', ');
+  let sqlHtml = `<span style="color:#c792ea">INSERT INTO</span> <span style="color:#89ddff">users</span> (<span style="color:#c3e88d">\`${sqlCols}\`</span>)<br><span style="color:#c792ea">VALUES</span> (${sqlVals});`;
+  if(attackOn && mode === 'guarded')
+    sqlHtml += `<br><br><span style="color:#f87171">-- ⚠ WARNING: is_admin ও role injected data যোগ হয়েছে!</span>`;
+  else if(attackOn && mode === 'fillable')
+    sqlHtml += `<br><br><span style="color:#4ade80">-- ✓ is_admin, role dropped — SQL-এ নেই! Protected.</span>`;
+  document.getElementById('sql-output').innerHTML = sqlHtml;
+
+  const banner = document.getElementById('result-banner');
+  if(attackOn && mode === 'guarded') {
+    s4.className = 'step done-block';
+    banner.className = 'result-banner danger-banner visible';
+    banner.innerHTML = '⚠ SECURITY BREACH — is_admin ও role database-এ গেছে!';
+  } else if(attackOn && mode === 'fillable') {
+    s4.className = 'step done-ok';
+    banner.className = 'result-banner success visible';
+    banner.innerHTML = '✓ PROTECTED — attack blocked! শুধু allowed fields save হয়েছে।';
+  } else {
+    s4.className = 'step done-ok';
+    banner.className = 'result-banner success visible';
+    banner.innerHTML = '✓ SUCCESS — User সফলভাবে database-এ save হয়েছে।';
+  }
+  isRunning = false;
+}
+</script>
+</body>
+</html>
